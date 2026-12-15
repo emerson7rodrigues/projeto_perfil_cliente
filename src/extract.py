@@ -6,7 +6,7 @@ import sqlalchemy
 # Captura a pasta atual onde o arquivo está salvo
 BASE_DIR = Path(__file__).resolve().parent
 sql_path = BASE_DIR / "etl_projeto.sql"
-db_path = BASE_DIR / "database.db"
+db_path = BASE_DIR.parent / "data" / "database.db"
 
 # Conexao com o banco SQLite
 engine = sqlalchemy.create_engine(f"sqlite:///{db_path}")
