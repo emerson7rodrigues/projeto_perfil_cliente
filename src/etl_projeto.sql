@@ -1,24 +1,27 @@
 WITH 
+
 tb_transacoes AS (
     SELECT 
         IdTransacao,
         idCliente,
         QtdePontos,
         datetime(substr(DtCriacao, 1, 19)) AS dtCriacao,
-        julianday('2025-06-01') - julianday(substr(DtCriacao, 1, 10)) AS diffDate,
+        julianday('{date}') - julianday(substr(DtCriacao, 1, 10)) AS diffDate,
         CAST(strftime('%H', substr(DtCriacao, 1, 19)) AS INTEGER) AS dtHora
     FROM transacoes
-    WHERE dtCriacao < '2025-06-01'
+    WHERE dtCriacao < '{date}'
 ),
+
 tb_cliente AS (
     SELECT
         IdCliente,
         datetime(substr(DtCriacao, 1, 19)) AS dtCriacao,
 
 --> Idade na base
-        julianday('2025-06-01') - julianday(substr(DtCriacao, 1, 10)) AS idadeBase
+        julianday('{date}') - julianday(substr(DtCriacao, 1, 10)) AS idadeBase
     FROM clientes
 ),
+
 tb_sumario_transacoes AS( 
 
 SELECT 
@@ -54,6 +57,7 @@ SELECT
 FROM tb_transacoes
 GROUP BY idCliente
 ),
+
 tb_transacao_produto AS(
 
     SELECT 
@@ -68,6 +72,7 @@ tb_transacao_produto AS(
     LEFT JOIN produtos AS t3
     ON t2.IdProduto = t3.IdProduto
 ),
+
 tb_cliente_produto AS(
 
     SELECT 
@@ -82,6 +87,7 @@ tb_cliente_produto AS(
     FROM tb_transacao_produto
     GROUP BY idCliente, DescNomeProduto
 ),
+
 tb_cliente_produto_rn AS(
 
     SELECT *,
@@ -93,6 +99,7 @@ tb_cliente_produto_rn AS(
     FROM tb_cliente_produto
 
 ),
+
 tb_cliente_dia AS(
 
     SELECT 
@@ -103,11 +110,39 @@ tb_cliente_dia AS(
     WHERE diffDate <= 28
     GROUP BY idCliente, dtDia
 ),
+
 tb_cliente_dia_rn AS(
 
     SELECT *,
         row_number() OVER (PARTITION BY idCliente ORDER BY qtdTransacao DESC) AS rnDia
     FROM tb_cliente_dia
+),
+--> Período do dia mais ativo (D28)
+tb_cliente_periodo AS(
+
+    SELECT 
+        IdTransacao,
+        IdCliente,
+        CASE 
+            WHEN dtHora BETWEEN 7 AND 12 THEN 'Manha'
+            WHEN dtHora BETWEEN 13 AND 18 THEN 'Tarde'
+            WHEN dtHora BETWEEN 19 AND 23 THEN 'Noite'
+            WHEN dtHora BETWEEN 24 AND 6 THEN 'Madrugada'
+            ELSE 'N/I'
+        END AS periodo,
+        count(*) AS qtdTransacao
+
+    FROM tb_transacoes
+    WHERE diffDate <= 28
+
+    GROUP BY 1, 2
+),
+
+tb_cliente_periodo_rn AS(
+    SELECT 
+        *, 
+        row_number() OVER (PARTITION BY idCliente ORDER BY qtdTransacao DESC) AS rnPeriodo
+    FROM tb_cliente_periodo
 ),
 
 tb_join AS(
@@ -158,40 +193,9 @@ tb_join AS(
     LEFT JOIN tb_cliente_periodo_rn AS t9
     ON t1.idCliente = t9.idCliente
     AND t9.rnPeriodo = 1
-
-),
---> Período do dia mais ativo (D28)
-
-tb_cliente_periodo AS(
-
-    SELECT 
-        IdTransacao,
-        IdCliente,
-        CASE 
-            WHEN dtHora BETWEEN 7 AND 12 THEN 'Manha'
-            WHEN dtHora BETWEEN 13 AND 18 THEN 'Tarde'
-            WHEN dtHora BETWEEN 19 AND 23 THEN 'Noite'
-            WHEN dtHora BETWEEN 24 AND 6 THEN 'Madrugada'
-            ELSE 'N/I'
-        END AS periodo,
-        count(*) AS qtdTransacao
-
-    FROM tb_transacoes
-    WHERE diffDate <= 28
-
-    GROUP BY 1, 2
-),
-tb_cliente_periodo_rn AS(
-    SELECT 
-        *, 
-        row_number() OVER (PARTITION BY idCliente ORDER BY qtdTransacao DESC) AS rnPeriodo
-    FROM tb_cliente_periodo
 )
-
--- SELECT 
---     '2025-06-01' AS dfRef,
---     *, 
---     1. * qtdTransacoesUltimos28 / qtdTransacoesVida as engajametno
--- FROM tb_join
-
-SELECT * FROM tb_join
+    SELECT 
+        '{date}' AS dfRef,
+        *, 
+        1. * qtdTransacoesUltimos28 / qtdTransacoesVida as engajametno
+    FROM tb_join
