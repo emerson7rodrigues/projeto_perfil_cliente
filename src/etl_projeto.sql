@@ -188,8 +188,10 @@ tb_cliente_periodo_rn AS(
     FROM tb_cliente_periodo
 )
 
-SELECT 
-    '2025-06-01' AS dfRef,
-    *, 
-    1. * qtdTransacoesUltimos28 / qtdTransacoesVida as engajametno
-FROM tb_join
+-- SELECT 
+--     '2025-06-01' AS dfRef,
+--     *, 
+--     1. * qtdTransacoesUltimos28 / qtdTransacoesVida as engajametno
+-- FROM tb_join
+
+SELECT * FROM tb_join
