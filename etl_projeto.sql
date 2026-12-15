@@ -78,6 +78,6 @@ tb_transacao_produto AS(
 SELECT 
     idCliente,
     DescNomeProduto,
-    count(*)
+    count(*) AS qtdVida
 FROM tb_transacao_produto
 GROUP BY idCliente, DescNomeProduto
