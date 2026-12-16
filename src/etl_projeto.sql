@@ -1,3 +1,17 @@
+/*
+=============================================================================
+PROJETO: Feature Store - Perfil de Cliente
+OBJETIVO: Consolidar métricas comportamentais por safra (dtRef = '{date}')
+REQUISITOS DE NEGÓCIO ATENDIDOS:
+  - Frequência de transações (Vida, D7, D14, D28, D56)
+  - Recência (dias desde a última transação) e Idade na base
+  - Produto mais utilizado (Vida, D7, D14, D28, D56)
+  - Saldo atual e pontos acumulados positivos/negativos (Vida, D7, D14, D28, D56)
+  - Dia da semana e período do dia mais ativos (D28)
+  - Engajamento relativo (D28 vs. Vida)
+=============================================================================
+*/
+
 WITH 
 
 tb_transacoes AS (
